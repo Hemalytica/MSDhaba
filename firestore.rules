@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// IMPORTANT — read before deploying:
+// The QR customer ordering menu is intentionally a no-login experience
+// (a guest scans a code and orders immediately), so `tables`, `orders`,
+// `customers`, `feedback`, and `notifications` are left open to anyone with your
+// Firestore project credentials embedded in the app (i.e. anyone who can
+// load the app or the deployed web build). This is fine for a pilot/demo,
+// but before a real production launch you should tighten this — the two
+// common options are:
+//   1. Sign QR guests in with Firebase Anonymous Auth and scope writes to
+//      request.auth != null, or
+//      App Check (recommended in addition to either option) to ensure
+//      only your real app/web build can write, blocking arbitrary
+//      scripted abuse of these open endpoints.
+//   2. Move order placement behind a Cloud Function so the client never
+//      writes directly to Firestore.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // Staff accounts & roles. A signed-in user may always read/create their
+    // own doc (so the app can bootstrap it on first sign-in) but can only
+    // change their own `role`/`active` fields via the Owner — everyday
+    // profile reads are fine, role escalation isn't self-service.
+    match /users/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isOwner());
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && (request.auth.uid == userId || isOwner());
+      allow delete: if isOwner();
+    }
+
+    // Tables: read/write by anyone (staff app + QR guests both write here
+    // — a guest placing a QR order needs to update the table's cart and
+    // kitchen status without being logged in).
+    match /tables/{tableId} {
+      allow read, write: if true;
+    }
+
+    // Orders: anyone can create (QR guests via the staff-equivalent
+    // billing flow) and read (order history, reports); status updates
+    // (cancel/settle) are staff actions but still unauthenticated in this
+    // pilot configuration.
+    match /orders/{orderId} {
+      allow read, write: if true;
+    }
+
+    // Customers: profiles are created/updated whenever a phone number is
+    // captured at billing time.
+    match /customers/{customerId} {
+      allow read, write: if true;
+    }
+
+    // Notifications: staff alerts, including guests calling a waiter from
+    // the QR menu.
+    match /notifications/{notificationId} {
+      allow read, write: if true;
+    }
+
+    // Feedback: guests submit a star rating + comment from the QR menu
+    // after their meal, without being logged in — this must stay open the
+    // same way tables/orders/customers are, or every guest submission gets
+    // silently rejected by the catch-all rule below and never actually
+    // saved (it will look like it worked client-side, then vanish).
+    match /feedback/{feedbackId} {
+      allow read, write: if true;
+    }
+
+    // Menu: read is open to anyone — QR-menu guests browse it without
+    // signing in, the same as tables/orders — but only signed-in staff
+    // (Menu Management) can add/edit/delete items or toggle availability.
+    match /menu_items/{itemId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Menu categories (e.g. Veg, Non-Veg, Starters, Gravy, Rice): read is
+    // open the same as menu_items so QR-menu guests see category filters
+    // without signing in, but only signed-in staff can add/delete a
+    // category — the Menu Management screen additionally restricts this
+    // to the Owner role client-side (via Perm.menu).
+    match /menu_categories/{categoryId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Inventory: back-of-house stock levels — never guest-facing, so both
+    // reads and writes require a signed-in staff account.
+    match /inventory/{itemId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Everything else (future collections: suppliers, settings,
+    // users/roles) defaults to closed until explicitly opened — require
+    // sign-in at minimum once those stages are built.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

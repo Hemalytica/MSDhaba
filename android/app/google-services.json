@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "379971097495",
+    "project_id": "hotelpos-f4d54",
+    "storage_bucket": "hotelpos-f4d54.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:379971097495:android:f58353fbe14ba20a132ad2",
+        "android_client_info": {
+          "package_name": "com.example.hotelpos"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "379971097495-264qq6ls9puhg890ankapvb9kuvitkfb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.hotelpos",
+            "certificate_hash": "3a746ed645254d51cad3294b3b530a6b45e8c22d"
+          }
+        },
+        {
+          "client_id": "379971097495-bnrkf54mt3rprkt3mtlklmhu7gd45sfj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjkexWyNsVEP64qdywBi5SsareMddr7bw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "379971097495-bnrkf54mt3rprkt3mtlklmhu7gd45sfj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "379971097495-a1fp0npl55d7udqa3q529f62nc642uhp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.hotelpos"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
